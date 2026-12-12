@@ -3,7 +3,7 @@
 # Speech Emotion Recognition
  
 **Classify 7 distinct human emotions from raw audio using a CNN + BiLSTM hybrid architecture,
-MFCC-based feature engineering, and real-time data augmentation — served via an interactive web demo.**
+MFCC-based feature engineering, and real-time data augmentation through web demo.**
  
 Neutral &nbsp;•&nbsp; Happy &nbsp;•&nbsp; Sad &nbsp;•&nbsp; Angry &nbsp;•&nbsp; Fearful &nbsp;•&nbsp; Disgust &nbsp;•&nbsp; Surprise
  
@@ -41,7 +41,7 @@ Neutral &nbsp;•&nbsp; Happy &nbsp;•&nbsp; Sad &nbsp;•&nbsp; Angry &nbsp;�
 <td width="50%">
  
 **Three Model Architectures**
-> CNN, BiLSTM, and a CNN+BiLSTM Hybrid — pick the best fit for your use case
+> CNN, BiLSTM, and a CNN+BiLSTM Hybrid ,pick the best fit for your use case
  
 **368-Dimensional Feature Vector**
 > MFCCs, Chroma, Mel Spectrogram, ZCR, RMS, Spectral Centroid & Rolloff
@@ -53,7 +53,7 @@ Neutral &nbsp;•&nbsp; Happy &nbsp;•&nbsp; Sad &nbsp;•&nbsp; Angry &nbsp;�
 <td width="50%">
  
 **Interactive Web Demo**
-> Gradio-powered UI — upload audio or record from your microphone
+> Gradio-powered UI : upload audio or record from your microphone
  
 **One-Command Pipeline**
 > `python main.py --all` handles download, feature extraction, training & evaluation
@@ -70,43 +70,62 @@ Neutral &nbsp;•&nbsp; Happy &nbsp;•&nbsp; Sad &nbsp;•&nbsp; Angry &nbsp;�
 ## Architecture Overview
  
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        INPUT PIPELINE                               │
-│                                                                     │
-│   Raw Audio (.wav)                                                  │
-│       │                                                             │
-│       ▼                                                             │
-│   ┌──────────────────┐    ┌──────────────────────────────────────┐  │
-│   │  Load & Preprocess│───▶│  Feature Extraction                │   │ 
-│   │  • Resample 22kHz │    │  • 40 MFCCs (mean + std)            │  │
-│   │  • Trim silence   │    │  • 12 Chroma (mean + std)           │  │
-│   │  • Pad/Trim 3s    │    │  • 128 Mel bands (mean + std)       │  │
-│   └──────────────────┘    │  • ZCR, RMS, Centroid, Rolloff       │  │
-│                            └───────────────┬─────────────────────┘  │
-│                                            │                        │
-│                  ┌─────────────────────────┼─────────────────┐      │
-│                  │     DATA AUGMENTATION   │   (5× samples)  │      │
-│                  │  • Gaussian noise        │                │      │
-│                  │  • Pitch shift (±2 semi) │                │      │
-│                  │  • Time stretch (1.1×)   │                │      │
-│                  └─────────────────────────┼─────────────────┘      │
-│                                            ▼                        │
-│                  ┌─────────────────────────────────────────┐        │
-│                  │          HYBRID MODEL (Default)         │        │
-│                  │                                         │        │
-│                  │   Conv1D(128) → BN → ReLU → Pool        │        │
-│                  │   Conv1D(64)  → BN → ReLU → Pool        │        │
-│                  │            ▼                            │        │
-│                  │   BiLSTM(64) → Dropout                  │        │
-│                  │            ▼                            │        │
-│                  │   Dense(64) → BN → ReLU → Softmax(7)    │        │
-│                  └──────────────────┬──────────────────────┘        │
-│                                     ▼                               │
-│                          ┌─────────────────┐                        │
-│                          │   7 Emotions    │                        │
-│                          │   + Confidence  │                        │
-│                          └─────────────────┘                        │
-└─────────────────────────────────────────────────────────────────────┘
++---------------------------------------------------------------------+
+|                                                                     |
+|                            INPUT PIPELINE                           |
+|                                                                     |
+|             +-----------------------------------------+             |
+|             |             Raw Audio (.wav)            |             |
+|             +-----------------------------------------+             |
+|                                  |                                  |
+|                                  v                                  |
+|             +-----------------------------------------+             |
+|             |            LOAD & PRE-PROCESS           |             |
+|             |                                         |             |
+|             |  - Resample 22kHz                       |             |
+|             |  - Trim silence                         |             |
+|             |  - Pad/Trim 3s                          |             |
+|             +-----------------------------------------+             |
+|                                  |                                  |
+|                                  v                                  |
+|             +-----------------------------------------+             |
+|             |            FEATURE EXTRACTION           |             |
+|             |                                         |             |
+|             |  - 40 MFCCs (mean + std)                |             |
+|             |  - 12 Chroma (mean + std)               |             |
+|             |  - 128 Mel bands (mean + std)           |             |
+|             |  - ZCR, RMS, Centroid, Rolloff          |             |
+|             +-----------------------------------------+             |
+|                                  |                                  |
+|                                  v                                  |
+|             +-----------------------------------------+             |
+|             |      DATA AUGMENTATION (5x samples)     |             |
+|             |                                         |             |
+|             |  - Gaussian noise                       |             |
+|             |  - Pitch shift (+/-2 semitones)         |             |
+|             |  - Time stretch (1.1x)                  |             |
+|             +-----------------------------------------+             |
+|                                  |                                  |
+|                                  v                                  |
+|             +-----------------------------------------+             |
+|             |          HYBRID MODEL (Default)         |             |
+|             |                                         |             |
+|             |    Conv1D(128) -> BN -> ReLU -> Pool    |             |
+|             |    Conv1D(64)  -> BN -> ReLU -> Pool    |             |
+|             |                    |                    |             |
+|             |                    v                    |             |
+|             |          BiLSTM(64) -> Dropout          |             |
+|             |                    |                    |             |
+|             |                    v                    |             |
+|             |  Dense(64) -> BN -> ReLU -> Softmax(7)  |             |
+|             +-----------------------------------------+             |
+|                                  |                                  |
+|                                  v                                  |
+|             +-----------------------------------------+             |
+|             |         7 Emotions + Confidence         |             |
+|             +-----------------------------------------+             |
+|                                                                     |
++---------------------------------------------------------------------+
 ```
  
 ---
@@ -334,7 +353,7 @@ All hyperparameters are centralized in [`src/config.py`](src/config.py):
  
 ## Tech Stack
  
-<div align="center">
+
  
 | Layer | Technology |
 |:------|:-----------|
@@ -346,7 +365,7 @@ All hyperparameters are centralized in [`src/config.py`](src/config.py):
 | **Web Interface** | Gradio 4.19+ |
 | **Serialization** | Joblib (safe model artifacts) |
  
-</div>
+
  
 ---
  
